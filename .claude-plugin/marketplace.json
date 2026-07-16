@@ -1,0 +1,27 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "orbit-skills",
+  "description": "Official Claude Agent Skills for the Orbit logistics platform — build against Orbit's public v5 REST API for document generation, product configuration, and more.",
+  "owner": {
+    "name": "Orbit",
+    "email": "support@orbit.do"
+  },
+  "plugins": [
+    {
+      "name": "orbit-document-templates",
+      "description": "Author, render, attach, and version Orbit document templates (delivery notes, loading lists, shipment labels, CMR consignment notes, invoices) as PDFs from Tour, Shipment, Order, and Carrier data via the public v5 REST API. HTML with Liquid syntax and barcode filters.",
+      "author": { "name": "Orbit", "email": "support@orbit.do" },
+      "category": "productivity",
+      "source": "./plugins/orbit-document-templates",
+      "homepage": "https://github.com/orbit-logistics/orbit-skills/tree/main/plugins/orbit-document-templates"
+    },
+    {
+      "name": "orbit-products",
+      "description": "Set up, edit, or audit an Orbit Product (a versioned, code-driven logistics offering composed of ProductBricks) end-to-end via the public v5 REST API — bricks, DataPools, Product Metrics, TransportShape gating, EN/DE marketing copy, and the product testing framework.",
+      "author": { "name": "Orbit", "email": "support@orbit.do" },
+      "category": "productivity",
+      "source": "./plugins/orbit-products",
+      "homepage": "https://github.com/orbit-logistics/orbit-skills/tree/main/plugins/orbit-products"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+# Authoring templates — Liquid, data, filters, barcodes
+
+A document template's `content` (and its `fileNameTemplate`) is **HTML with Liquid** — the same
+Liquid templating language used widely for text generation. Orbit renders it against real entity
+data and converts the result to a PDF. This file is everything you need to write correct templates.
+
+## Contents
+
+- [Data objects and their root variables](#data-objects-and-their-root-variables)
+- [Discovering an entity's fields](#discovering-an-entitys-fields)
+- [Date and time filters](#date-and-time-filters)
+- [Barcode filters](#barcode-filters)
+- [The load deep-link filter](#the-load-deep-link-filter)
+- [Localisation and language fallback](#localisation-and-language-fallback)
+- [Loops, conditionals, and validation](#loops-conditionals-and-validation)
+
+---
+
+## Data objects and their root variables
+
+A template declares which **data objects** it reads in its `dataObjects` array. At render time you
+supply an id for each, and each becomes a **root variable** in the template, keyed by a camelCased
+name:
+
+| Data object (declared / API) | Root variable in Liquid |
+| --- | --- |
+| `order` | `order` |
+| `shipment` | `shipment` |
+| `tour` | `tour` |
+| `carrier` | `carrier` |
+| `carrier-user` | `carrierUser` |
+| `carrier-team` | `carrierTeam` |
+
+So a template that declares `["tour","order"]` accesses `{{ tour.* }}` and `{{ order.* }}`.
+
+Notes that matter:
+
+- **`tour`** is enriched at render time with a `driverName` field that is not part of the stored
+  tour — you can use `{{ tour.driverName }}` in a document even though it is not a persisted tour
+  property.
+- **`carrier`** is passed through a masking step so that carrier credentials/secrets can never leak
+  into a rendered document. Do not expect secret fields to be present.
+- **`carrier-team`** requires `carrier` to be resolvable, so declare `carrier` alongside it.
+- The engine is lenient (undefined variables and unknown filters do not hard-fail the render) — a
+  typo'd path renders empty rather than throwing. That makes silent blanks the failure mode: an
+  empty field usually means a wrong path, not missing data. Preview before you trust it.
+
+## Discovering an entity's fields
+
+The template variables mirror the entity as the API returns it. There is no separate "template
+field" list to memorise — to see exactly what is available on a `tour` / `shipment` / `order` /
+`carrier`, either:
+
+1. **Fetch a real one from the API** and read its JSON — e.g. `GET {base}/tours/{id}`,
+   `GET {base}/shipments/{id}`, `GET {base}/orders/{id}` — and use the property names you see.
+2. **Use MissionControl's template editor**, which renders a live preview against sample data and
+   lets a human confirm each placeholder resolves.
+
+Prefer real data when you are building through the API: it is the ground truth for field names,
+nesting, and which fields are actually populated for that tenant. Remember the unit conventions —
+timestamps are epoch seconds, money is eurocent, dimensions cm, weight kg, countries alpha-3 — and
+format them with the filters below.
+
+## Date and time filters
+
+Times arrive as epoch seconds. Two filters format them in Europe/Berlin local time:
+
+- `{{ someTimestamp | formatDate: 'de' }}` → `dd.MM.yyyy` (e.g. `16.07.2026`). Any other/absent
+  locale argument falls back to an ISO date.
+- `{{ someTimestamp | formatTime }}` → `HH:mm` (e.g. `14:30`).
+
+```liquid
+Loaded: {{ tour.plannedStart | formatDate: 'de' }} at {{ tour.plannedStart | formatTime }}
+```
+
+## Barcode filters
+
+Three filters turn a string value into an inline **SVG** barcode embedded in the PDF:
+
+| Filter | Symbology | Practical cap |
+| --- | --- | --- |
+| `{{ value | code128 }}` | Code 128 (linear, with human-readable text under it) | ~2,000 chars |
+| `{{ value | qrcode }}` | QR Code | ~4,000 chars |
+| `{{ value | datamatrix }}` | Data Matrix | ~2,000 chars |
+
+```liquid
+<div class="label">
+  <span>{{ shipment.displayId }}</span>
+  {{ shipment.displayId | code128 }}
+</div>
+```
+
+If the encoded value exceeds the cap, the filter renders a red **"ERROR"** placeholder SVG in the
+PDF rather than throwing — the render still "succeeds", so a broken barcode is a visual defect you
+only catch by looking at the output. Keep encoded payloads short (an id or a tracking string, not a
+whole address block).
+
+## The load deep-link filter
+
+`{{ loadId | generateLoadDeepLink: shipmentId, tenantId }}` produces a deep link to a specific load.
+Useful on loading lists where each row should link back into the system. Supply the load id as the
+input and the shipment id + tenant id as arguments.
+
+## Localisation and language fallback
+
+Both `content` and `fileNameTemplate` are **localised** objects: `{ "de": "…", "en": "…", … }`. When
+rendering you pass a `language` (default `"de"`). Orbit picks the content in this order:
+
+**requested language → `de` → `en` → any available language.**
+
+So a template only needs the languages you actually use; a render in a language the template lacks
+still produces a document, in the best available fallback. Author every language you intend to
+deliver in — do not rely on machine translation of the HTML.
+
+## Loops, conditionals, and validation
+
+Standard Liquid control flow works — iterate a tour's stops or an order's shipments, branch on a
+status:
+
+```liquid
+{% for stop in tour.stops %}
+  <tr>
+    <td>{{ forloop.index }}</td>
+    <td>{{ stop.address.city }}</td>
+    <td>{{ stop.plannedArrival | formatTime }}</td>
+  </tr>
+{% endfor %}
+
+{% if shipment.status == "Delivered" %}<span class="ok">Delivered</span>{% endif %}
+```
+
+Variables you define locally with `assign`, `capture`, or a `for` loop are fine and do not need to
+be declared as data objects.
+
+When a template is created or updated, Orbit **validates** it server-side and rejects an invalid
+template with a `400` — the Liquid must parse, and every variable path you reference must either
+resolve against the template's declared `dataObjects` or be locally defined (`assign`/`capture`/`for`).
+Use this validation as a correction loop rather than fighting it: the error message is precise and
+tells you exactly what to fix. Two shapes you will see, per language key:
+
+- **Syntax error**, with line and column, e.g.
+  `[de] content: Syntax error: tag {% for s in tour.stops %} not closed, line:1, col:13`
+  → fix the Liquid at that position (a missing `{% endfor %}`/`{% endif %}`, a malformed tag).
+- **Undeclared variable**, e.g. `[de] content: Variable "carrier" is not available.`
+  → either add `carrier` to the template's `dataObjects`, or remove the reference. This is the more
+  common trap: referencing `{{ carrier.name }}` while `dataObjects` is only `["tour"]` fails at save
+  time, not silently at render time.
+
+So the discipline is simple: **declare every data object your content reads.** If the create/update
+call 400s with a `content:` message, read the `[lang]` prefix to see which localisation failed and
+the message to see whether it is a syntax fix or a missing `dataObjects` entry, correct it, and
+resubmit. A template only saves once all its localisations validate.
