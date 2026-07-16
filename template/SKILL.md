@@ -10,7 +10,7 @@ description: >-
 
 > <One-line framing callout: the outcome this skill produces.>
 
-<Short intro: what the skill covers, and that it runs entirely against the Orbit public v5 REST API
+<Short intro: what the skill covers, and that it runs entirely against the Orbit public REST API
 with an X-API-KEY.>
 
 ## Step 0 — establish the environment first

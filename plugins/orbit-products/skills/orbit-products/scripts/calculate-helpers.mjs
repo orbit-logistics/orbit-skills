@@ -314,7 +314,7 @@ export const buildTransport = ({
 // ----- HTTP --------------------------------------------------------------
 
 /**
- * POST helper for /v5 endpoints. Returns `{ status, body }` (parsed JSON or
+ * POST helper for /endpoints. Returns `{ status, body }` (parsed JSON or
  * raw text). Supply `apiKey` via opts; the caller decides which stage's URL
  * to hit. Defaults to a 30s timeout — `/products/calculate` is the slowest
  * realistic call and we'd rather surface a clear AbortError than wedge the

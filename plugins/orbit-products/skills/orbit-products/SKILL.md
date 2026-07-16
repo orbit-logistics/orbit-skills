@@ -1,6 +1,6 @@
 ---
 name: orbit-products
-description: Set up, edit, or audit an Orbit Product (a versioned, code-driven logistics offering composed of ProductBricks) end-to-end via the Orbit public v5 REST API — author the four bricks (context, feasibility, pricing, scheduling), emit Product Metrics, wire DataPools, gate it through a TransportShape, write EN+DE marketing copy, and self-verify with the product testing framework and the /products/calculate and /products/{id}/execute endpoints. Use whenever a user wants to create or configure a logistics product or transport offering, edit pricing, add a feasibility or scheduling rule, add distance/duration metrics to an offer, or write product test cases — or mentions ProductBricks, DataPools, or Product Metrics. Also use proactively when someone describes an offering to model in Orbit (e.g. "a same-day Berlin courier for 49€"). Always confirm whether the customer is on the staging or the production environment before any mutating call.
+description: Set up, edit, or audit an Orbit Product (a versioned, code-driven logistics offering composed of ProductBricks) end-to-end via the Orbit public REST API — author the four bricks (context, feasibility, pricing, scheduling), emit Product Metrics, wire DataPools, gate it through a TransportShape, write EN+DE marketing copy, and self-verify with the product testing framework and the /products/calculate and /products/{id}/execute endpoints. Use whenever a user wants to create or configure a logistics product or transport offering, edit pricing, add a feasibility or scheduling rule, add distance/duration metrics to an offer, or write product test cases — or mentions ProductBricks, DataPools, or Product Metrics. Also use proactively when someone describes an offering to model in Orbit (e.g. "a same-day Berlin courier for 49€"). Always confirm whether the customer is on the staging or the production environment before any mutating call.
 allowed-tools: Bash, Read, Write, Edit, Grep, Glob, WebFetch, AskUserQuestion, Skill, TaskCreate, TaskUpdate
 user-invocable: true
 ---
@@ -13,7 +13,7 @@ This skill carries the deep domain knowledge. The reference files in `references
 
 ## The whole workflow runs on the REST API
 
-The entire FULL workflow runs on the public v5 REST API with one `X-API-KEY` header — create the product, create the bricks, soft-save / hard-save, evaluate against drafts, gate the shape, read execution logs. No manual Orbit MissionControl steps are required. The routing table at the top of `references/rest-endpoints.md` lists every endpoint.
+The entire FULL workflow runs on the public REST API with one `X-API-KEY` header — create the product, create the bricks, soft-save / hard-save, evaluate against drafts, gate the shape, read execution logs. No manual Orbit MissionControl steps are required. The routing table at the top of `references/rest-endpoints.md` lists every endpoint.
 
 Three properties of the workflow are worth internalising up front:
 

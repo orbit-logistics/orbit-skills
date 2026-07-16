@@ -2,7 +2,7 @@
 
 Official [Claude Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)
 for the **Orbit logistics platform**. Each skill teaches Claude how to accomplish a real Orbit task
-end-to-end against Orbit's **public v5 REST API** — no internal access, just your API key.
+end-to-end against Orbit's **public REST API** — no internal access, just your API key.
 
 Maintained by Orbit. **Official and supported** — see [Support](#support).
 
@@ -46,7 +46,7 @@ Settings → Capabilities → Skills.
 
 Once installed, just describe your task in plain language — e.g. *"generate a delivery note for
 tour T-… and attach it"* or *"set up a same-day Berlin courier product for 49€"*. The skill triggers
-automatically and drives the Orbit v5 REST API for you.
+automatically and drives the Orbit REST API for you.
 
 Every skill will confirm two things before doing anything that writes:
 
@@ -59,7 +59,7 @@ Every skill will confirm two things before doing anything that writes:
 - **Use a scoped, least-privilege API key**, and keep staging and production keys separate.
 - **Never commit or paste keys into files.** The skills read keys from your environment (or your
   automation tool's credential store) and never print them back.
-- The bundled scripts only call the documented Orbit v5 API — nothing else. Audit them; that's
+- The bundled scripts only call the documented Orbit API — nothing else. Audit them; that's
   encouraged.
 
 ## Compatibility
@@ -72,7 +72,7 @@ Every skill will confirm two things before doing anything that writes:
 
 ## Versioning
 
-Skills are versioned independently (SemVer). A change to the Orbit v5 API that affects a skill is
+Skills are versioned independently (SemVer). A change to the Orbit API that affects a skill is
 released as a new skill version with a `CHANGELOG.md` entry. The API contract itself is documented in
 the [Orbit API reference](https://docs.orbit.do); this repo carries the *how and why*, not a copy of
 the spec.

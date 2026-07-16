@@ -1,7 +1,7 @@
 ---
 name: orbit-document-templates
 description: >-
-  Author, render, attach, and version Orbit document templates through the Orbit public v5 REST
+  Author, render, attach, and version Orbit document templates through the Orbit public REST
   API — delivery notes (Lieferschein), loading lists (Rollkarte), shipment labels, CMR consignment
   notes, and invoices generated as PDFs from Tour, Shipment, Order, and Carrier data. Templates are
   HTML with Liquid syntax and barcode filters (Code 128 / QR / Data Matrix). Use whenever a user
@@ -16,7 +16,7 @@ description: >-
 # Orbit Document Templates
 
 Generate logistics paperwork — delivery notes, loading lists, labels, CMR consignment notes,
-invoices — as PDFs, straight from live Orbit data, through the public v5 REST API.
+invoices — as PDFs, straight from live Orbit data, through the public REST API.
 
 > A **document template** is a reusable recipe: HTML with placeholders. Rendering it against real
 > `Tour` / `Shipment` / `Order` / `Carrier` data produces a **document** — a stored, versioned PDF
@@ -199,7 +199,7 @@ Each of these has bitten a real integration. Internalise them before you build.
 Read the one you need; each is self-contained.
 
 - **`references/api.md`** — every document-template, document, storage, and webhook endpoint on the
-  v5 API: methods, paths, exact request/response fields, pagination, the render→download flow, and
+  API: methods, paths, exact request/response fields, pagination, the render→download flow, and
   auth. Read before building any payload.
 - **`references/liquid.md`** — authoring templates: the Liquid variables exposed per data object,
   the date/time and barcode filters, the load deep-link filter, localisation and the language

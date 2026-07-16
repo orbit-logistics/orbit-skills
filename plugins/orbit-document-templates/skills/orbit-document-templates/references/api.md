@@ -1,6 +1,6 @@
-# v5 REST API — documents reference
+# REST API — documents reference
 
-Everything the public Orbit v5 API exposes for document templates, documents, downloads, and the
+Everything the public Orbit API exposes for document templates, documents, downloads, and the
 one document-related webhook. Field names are exact — use them verbatim.
 
 ## Contents
