@@ -139,7 +139,7 @@ When you finish the spec interview, the spec doc should already have most of thi
 | Pricing model                         | LineItem names + `description` only if novel                        |
 | Cancellation policy                   | `tooltipInfo` (operator-facing)                                     |
 
-If the spec didn't capture a field, ask the user via `AskUserQuestion` rather than inventing.
+If the spec didn't capture a field, ask the user a focused, structured question rather than inventing.
 
 ## Anti-patterns to avoid
 

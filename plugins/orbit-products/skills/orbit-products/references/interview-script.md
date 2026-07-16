@@ -8,7 +8,7 @@ This interview is the **greenfield** entry point. Use it when the user is creati
 
 For a **scoped edit to an existing product** — bumping a fuel floater, raising a per-km rate, fixing marketing-copy, adding one feasibility rule — skip this script entirely and route to SKILL.md's EDIT-mode branch (steps E1–E7). The interview is heavyweight on purpose; running it for a fuel-floater bump frustrates the user and silently invents new contract surface for changes the customer just wanted patched in place. The seven blocks below are designed for the contract-creation moment, not the iterate moment.
 
-If you're not sure which mode applies: ask via `AskUserQuestion`. "Is this a new product, a structural change to an existing product, or a scoped edit (a value, a rule, a copy fix)?" — the third answer routes to EDIT mode.
+If you're not sure which mode applies: ask the user a focused, structured question with the concrete options. "Is this a new product, a structural change to an existing product, or a scoped edit (a value, a rule, a copy fix)?" — the third answer routes to EDIT mode.
 
 ## Why this script is shaped the way it is
 
@@ -22,7 +22,7 @@ If you take only one thing from this file: **the interview's output is not a spe
 ## Principles
 
 - **Match the user's language.** German message → German interview. German copy uses the formal `Sie/Ihr` for operator/shipper-facing apps (Orbit MissionControl, Orbit Hub); only the driver app uses informal `du`. English → English. Mixed → ask. **This rule extends past the interview into the artifacts you'll author later** — brick `name`, brick `description`, marketing copy, and `requestCTAConfig` text should all match the tenant's working language. If the user is operating in German, brick names and descriptions go in German, full stop. Established German-speaking tenants have all-German brick descriptions because their operators search the brick library in German; an English description is unsearchable for them. Don't second-guess this when you reach Step 3 (authoring) — the tenant's language wins.
-- **Use `AskUserQuestion`, never free-text walls.** 1-3 questions per turn, max. The user picks; "Other" lets them write custom.
+- **Ask focused, structured questions, never free-text walls.** Present the concrete options, one decision at a time; 1-3 questions per turn, max. The user picks; an "Other" option lets them write custom.
 - **Plain language with a concrete example for every probe.** "Are there specific dates the product should be unbookable, like 2026-12-25 or company shutdown days?" — never "do you need disabledDates?".
 - **Always offer free-form text on tax/legal questions.** EU/UK VAT, audience-filter fields, custom Properties — these are domain-knowledge questions where the customer often has a nuance the four options don't capture. Use "Other" actively.
 - **Coarse → fine.** Start with what/who/where. Drill into rules, scheduling, pricing only after the identity is clear.
@@ -866,7 +866,7 @@ Surface it explicitly, propose closing one product first:
 
 ## Question patterns — quick reference
 
-Use `AskUserQuestion` with 2-4 options, max. Lead with the recommended option (mark it "(Recommended)"). Use `multiSelect: true` when answers can stack (e.g., "which weekdays operate"). For tax / domain questions, **always include "Other (free text)"** as the last option.
+Ask a focused, structured question with 2-4 options, max. Lead with the recommended option (mark it "(Recommended)"). Allow multi-select when answers can stack (e.g., "which weekdays operate"). For tax / domain questions, **always include "Other (free text)"** as the last option.
 
 Examples already used in the script above:
 

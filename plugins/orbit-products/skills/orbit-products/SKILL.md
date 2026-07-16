@@ -1,8 +1,6 @@
 ---
 name: orbit-products
 description: Set up, edit, or audit an Orbit Product (a versioned, code-driven logistics offering composed of ProductBricks) end-to-end via the Orbit public REST API — author the four bricks (context, feasibility, pricing, scheduling), emit Product Metrics, wire DataPools, gate it through a TransportShape, write EN+DE marketing copy, and self-verify with the product testing framework and the /products/calculate and /products/{id}/execute endpoints. Use whenever a user wants to create or configure a logistics product or transport offering, edit pricing, add a feasibility or scheduling rule, add distance/duration metrics to an offer, or write product test cases — or mentions ProductBricks, DataPools, or Product Metrics. Also use proactively when someone describes an offering to model in Orbit (e.g. "a same-day Berlin courier for 49€"). Always confirm whether the customer is on the staging or the production environment before any mutating call.
-allowed-tools: Bash, Read, Write, Edit, Grep, Glob, WebFetch, AskUserQuestion, Skill, TaskCreate, TaskUpdate
-user-invocable: true
 ---
 
 # Orbit Product Setup
@@ -212,8 +210,8 @@ Use this 7-step EDIT mode when **all** of the following are true:
 E1. READ          → fetch the current latest version (GET /v5/products/{id}/{validAt} +
                     GET /v5/product-bricks/{brickId}/{validAt}).
                     Show the user the current value of what they're changing.
-E2. SHOW-DIFF     → present current → intended side-by-side. Confirm the diff with
-                    AskUserQuestion before any mutation.
+E2. SHOW-DIFF     → present current → intended side-by-side. Ask the user to confirm
+                    the diff before any mutation.
 E3. SOFT-SAVE     → soft-save the changed entity. Omit validFrom (server auto-bumps).
                     Paste `summary` + `testCaseResults` inline. Note the sessionToken.
 E4. EXECUTE       → 1-2 /execute calls (or /calculate, if the change is reflected in
@@ -221,8 +219,8 @@ E4. EXECUTE       → 1-2 /execute calls (or /calculate, if the change is reflec
 E5. TEST-OFFER    → if existing test cases, ask which to keep / promote / drop.
                     If the cohort is empty (the common case for established tenants),
                     you must EXPLICITLY RECOMMEND capturing one regression test for
-                    this change — same posture as BrickMessages. Use AskUserQuestion
-                    with "capture the test" as the recommended option (label it so).
+                    this change — same posture as BrickMessages. Ask the user with
+                    "capture the test" as the recommended option (label it so).
                     Skip ONLY if the user actively declines. An empty cohort is not
                     the steady state — every E5 is a chance to start it; don't shrug
                     past it. Don't silently invent tests if the user says no.
@@ -271,44 +269,42 @@ VERIFY is **read-only by design** — no soft-save, no calculate-and-mutate, no 
 
 **Production safety.** V2 runs the cohort against `production` (or any stage) the same way Decision-shortcuts row "Run all tests for product P" already does. The Safety rule "never run test cases against production without explicit user confirmation per session" applies — confirm once at the top of the session, then VERIFY can re-run cohorts without re-asking on every call.
 
-## Tooling protocol — how to drive this in Claude Code
+## Driving this task reliably
 
-Product setup is a 30-60 minute task with persistent state (a session token, a brick ID, an in-flight test result). The harness can compact context mid-flow. Use these tools so the work survives.
+Product setup is a 30-60 minute task with persistent state (a session token, a brick ID, an in-flight test result). If your context gets summarised/compacted mid-task, that state can be lost. Use these habits so the work survives.
 
-**1. Pin a TaskList up front.** As soon as the user's intent is clear (after the spec interview if needed), call `TaskCreate` once per workflow step. The numbered list above is your template — make 9 to 11 tasks. Mark each `in_progress` when you start it, `completed` the moment it's done, never batch.
+**1. Keep a running checklist up front.** As soon as the user's intent is clear (after the spec interview if needed), write down the workflow steps as a checklist and mark each done as you go — mark one in progress when you start it, done the moment it's finished, never batch. The numbered list above is your template — 9 to 11 steps:
 
-```text
-TaskCreate("Spec interview & sign-off")
-TaskCreate("Structure: brick split + DataPool + TransportShape decisions")
-TaskCreate("Create product + brick shells via REST")
-TaskCreate("Author brick TS payloads")
-TaskCreate("Soft-save bricks + product, inspect test summary")
-TaskCreate("Drafts-first /execute sanity (3 synthetic transports)")
-TaskCreate("Capture 2-4 ProductTestCases and run them")
-TaskCreate("Iterate to green (fix / remove-assertion / review-flow)")
-TaskCreate("Hard-save (note newTestCaseIds for follow-ups)")
-TaskCreate("Gate via PATCH /transportshapes/{id}/products (+ Shop.offeredProducts if Hub)")
-TaskCreate("Final summary report to user")
-```
+- Spec interview & sign-off
+- Structure: brick split + DataPool + TransportShape decisions
+- Create product + brick shells via REST
+- Author brick TS payloads
+- Soft-save bricks + product, inspect test summary
+- Drafts-first /execute sanity (3 synthetic transports)
+- Capture 2-4 ProductTestCases and run them
+- Iterate to green (fix / remove-assertion / review-flow)
+- Hard-save (note newTestCaseIds for follow-ups)
+- Gate via PATCH /transportshapes/{id}/products (+ Shop.offeredProducts if Hub)
+- Final summary report to user
 
-Skip the spec-interview task if the user came in with a clean spec. Skip the gate task if it's an edit to an already-gated product. Other than that, the recipe is fixed.
+Skip the spec-interview step if the user came in with a clean spec. Skip the gate step if it's an edit to an already-gated product. Other than that, the recipe is fixed.
 
-**2. Preflight checks before the first mutation.** Use `AskUserQuestion` to confirm — once per session, not once per request:
+**2. Preflight checks before the first mutation.** Ask the user to confirm — once per session, not once per request:
 
 - **Environment** (`staging` or `production`) — never assume `production`. The base URL is `https://api.{stage}.orbit.do/v5`. A staging key against production (or the reverse) fails, and a production run mutates revenue-bearing config, so confirm this first.
 - **Tenant** — ask which tenant; never assume one. The API key is bound to one tenant and one environment.
 - **API key** — ask for it; it goes in the `X-API-KEY` header (a literal value, not a `Bearer` token) on every call. Treat it as a secret: never write it to a saved file, never print it back.
 - **Brand-new product, or edit?** EDIT mode short-circuits steps 3-4.
 
-Bundle these as a single `AskUserQuestion` call with 3-4 questions when any are unknown. Don't drip-feed.
+Ask for these together as one focused, structured question with the concrete options when any are unknown. Don't drip-feed.
 
-**3. `AskUserQuestion` is the structured-question tool, not chat.** Use it for:
+**3. Ask focused, structured questions — not free-text walls.** When you need a decision, present the concrete options, one decision at a time, so the user has a fast pick and you get a recorded answer. Use this for:
 
 - The spec interview (one question or small group per turn).
 - Branch decisions ("the user has a 'price-on-request' rule — should this product use isRequestable mode?").
 - Anything where the user has 2-4 discrete options and you want a recorded answer.
 
-Don't use free-text questions in chat for these. The structured tool gives the user a faster click and gives you a cleaner record.
+Present the options rather than asking an open-ended question — it gives the user a faster choice and gives you a cleaner record.
 
 **4. After every soft-save, paste the response summary inline.** The single highest-leverage habit. The summary is small (`{ totalTests, passed, failed, errored, sessionToken }`). Print it to the user before announcing what you'll do next. This prevents the "I hard-saved with red tests" failure mode and gives the user a chance to intervene if the diff doesn't match what they expected.
 
@@ -318,15 +314,13 @@ Don't use free-text questions in chat for these. The structured tool gives the u
 
 **7. Every read you need has a REST endpoint.** Product, brick, DataPool, test cases, drafts, and transport shapes all read over REST (`GET /v5/products/{id}/{validAt}`, `GET /v5/product-bricks/{id}/{validAt}`, `GET /v5/transportshapes`, etc.). One gap to know: the public API has **no "list all products of a tenant" endpoint** — track the product IDs you create, or discover them through the TransportShape that gates them (`shape.configuration.products.sales.ids`).
 
-**8. Programmatic clipboard for the rare manual handoff.** The user is on macOS. The only remaining hand-paste case in the new workflow is when a tenant requires Hub gating via `Shop.offeredProducts` (still tRPC-only). For that and any other rare manual paste, pipe through `pbcopy` first and announce "copied to clipboard — paste into [field]". Never make the user manually select from chat. Pattern:
+**8. Make manual handoffs easy to paste.** The only remaining hand-paste case in the new workflow is when a tenant requires Hub gating via `Shop.offeredProducts` (still tRPC-only). For that and any other rare manual paste, copy the value to the clipboard, or present it clearly, so the user can paste it into the target field — announce which field it goes into. Never make the user manually select it out of a wall of chat. For example, the value to hand off:
 
-```bash
-pbcopy <<'EOF'
+```text
 { "productIds": ["..."] }
-EOF
 ```
 
-**9. End with a final TaskUpdate sweep.** Before sending the summary, verify every TaskList item is marked `completed`. Items still `in_progress` mean you missed a step.
+**9. End with a final checklist sweep.** Before sending the summary, verify every checklist item is marked done. Items still in progress mean you missed a step.
 
 ## Step 1 — Clarify the spec
 
@@ -335,7 +329,7 @@ If the user already has a clean spec (name, who books it, feasibility rules, pri
 If the spec is fuzzy ("we want to offer same-day Berlin"), run the **product spec interview** documented in `references/interview-script.md`. The interview:
 
 - Detects user's language (EN or DE) and uses formal `Sie/Ihr` in German (operator/shipper-facing copy is always formal; the informal `du` is only for the driver app).
-- Asks 1-3 questions per turn via `AskUserQuestion` — never a wall of questions. Every probe is in plain language with a concrete example (no feature names).
+- Asks 1-3 focused, structured questions per turn — never a wall of questions. Every probe is in plain language with a concrete example (no feature names).
 - Walks seven blocks: **Identity → Feasibility → Scheduling → Pricing → Inclusions → Capability radar → Test ledger sign-off**.
 - Maintains a **running test ledger** — every brick-affecting answer (feasibility rule, pricing component, isRequestable per-rule decision, BrickMessage spec) auto-derives a ProductTestCase row. After each block, the agent prints what it understood + the rows the block added + the manual-UAT items it added.
 - Distinguishes **on-platform tests** (lineItems + feasibility — asserted by `POST /products/{id}/test-cases/run`) from **manual UAT** (audience-filter visibility, scheduling-wizard appearance, marketing copy, Hub storefront — these can't be expressed as ProductTestCases).
@@ -350,7 +344,7 @@ Before writing TypeScript, decide:
 
 - **Brick split.** A common shape: 1 context (route + vehicle class), 1-3 feasibility bricks (one per concern: distance/weight/region/dangerous-goods), 1-2 pricing bricks (base + surcharges), 1 scheduling. **Resist the urge to put everything in one feasibility brick** — splitting per concern lets operators reuse bricks across products and lets feasibility errors point at the actual rule.
 - **DataPool needs.** Anything the operator might want to tweak without redeploying code → DataPool. Common: `pricePerKm`, fuel adjustments, zone tables, carrier rate cards, region/postcode lists. If the value is constant in code, leave it in code. If it's a table the operator should edit, it's a DataPool. DataPools have REST for both first-version create and subsequent edits (`POST /v5/soft-save/data-pools` + `POST /v5/hard-save/data-pools`) — you can author them programmatically alongside the bricks. See `references/product-anatomy.md` § DataPools and `references/rest-endpoints.md` § DataPool create / edit body shape.
-- **TransportShape.** Which existing shape(s) should expose this product? Sales (Hub bookings, customer-facing) vs purchasing (Tour creation, carrier-facing) vs both. Use `GET /v5/transportshapes` to list all shapes for the tenant when picking. If unclear, ask via `AskUserQuestion`.
+- **TransportShape.** Which existing shape(s) should expose this product? Sales (Hub bookings, customer-facing) vs purchasing (Tour creation, carrier-facing) vs both. Use `GET /v5/transportshapes` to list all shapes for the tenant when picking. If unclear, ask the user with the concrete shape options.
 
 ### Brick-slot accounting — a sanity check, not a hard gate anymore
 
@@ -398,7 +392,7 @@ When drafting bricks:
 
 - **Always emit BrickMessages on infeasibility.** A `feasibility` brick that returns `{ isFeasible: false }` with no `errors` field is a bad brick — operators won't know why. Use `messages: [{ level: "warning", text: { en: "…", de: "…" } }]` for soft signals and `errors` for hard rejections.
 - **Use SchedulingWizard recommendations.** The `recommendations` array on `Schedule` gives operators one-click presets ("pickup today, delivery tomorrow", "next available slot") — the single biggest UX lever in the SchedulingWizard. Like BrickMessages, this is a relatively recent feature that production tenants currently under-use, and the skill keeps nudging it. If the spec lists named presets, encode them. If the spec is silent, **propose** recommendations to the user during Step 1 (interview) rather than defaulting to none. The bar to ship without recommendations is "the user explicitly said no", not "the user didn't bring them up". See `references/brick-authoring.md` § Scheduling.
-- **Default scheduling to operating hours from the spec, not hardcoded.** If the spec says 7-18, encode it. If the spec is silent, ask via `AskUserQuestion`.
+- **Default scheduling to operating hours from the spec, not hardcoded.** If the spec says 7-18, encode it. If the spec is silent, ask the user for the operating hours.
 - **For multi-stop products with recommendations or `timewindow-fixed` options, READ `references/multistopp-scheduling.md` FIRST.** The kit has several non-obvious behaviours around transit anchoring, intra-day constraints, `maxRuntime` caps, and silent preset-dropping that will eat 4-5 publish→test→fail cycles if you don't internalise them upfront. The file documents 9 kit gotchas (with file paths + line numbers), 7 brick coding rules (M1–M7), a working brick template, and a pre-publish verification recipe.
 
 ### Brick TypeScript validation happens server-side at soft-save / create
@@ -433,7 +427,7 @@ This validator replaces the old "soft-save succeeds, calculate runs the bad TS, 
 
 Several Product fields default to maximally permissive values when left unset, and several brick types silently consume them. The combination is a trap: the Mission UI shows the field as cosmetic, the brick code reads it as load-bearing, and the operator finds out only when bookings persist with all-day windows or weekend pickups. Catch this before soft-save.
 
-For each brick payload you've drafted, grep for references to `input.product.<field>`. For every match where `<field>` is one of the four below AND the Product currently has the field at its wide-open default, AskUserQuestion-confirm the value with the user before continuing — pre-fill from the spec doc's Block 3 (Scheduling) answers when the spec interview ran.
+For each brick payload you've drafted, grep for references to `input.product.<field>`. For every match where `<field>` is one of the four below AND the Product currently has the field at its wide-open default, ask the user to confirm the value (present the concrete options) before continuing — pre-fill from the spec doc's Block 3 (Scheduling) answers when the spec interview ran.
 
 | Field                          | Permissive default                | Risk if defaulted but read by a brick                                                                                       |
 | ------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -450,7 +444,7 @@ Marketing metadata (name, description, bulletPoints, requestCTAConfig, otherOffe
 
 ## Step 5 — Soft-save (pending state, runs tests, omit validFrom)
 
-The control plane is **REST soft-save → execute-against-draft → hard-save** with the user's API key. Ask for the key with `AskUserQuestion` if you don't already have one (it goes in the `X-API-KEY` header; base URL is `https://api.{stage}.orbit.do/v5`).
+The control plane is **REST soft-save → execute-against-draft → hard-save** with the user's API key. Ask the user for the key if you don't already have one (it goes in the `X-API-KEY` header; base URL is `https://api.{stage}.orbit.do/v5`).
 
 Soft-save sequence:
 
@@ -647,7 +641,7 @@ Format the report as markdown, tight, scannable. The user will paste this into a
 
 - **Never run test cases against `production` without explicit user confirmation per session.** The testing framework is read-only at runtime, but the soft-save flow mutates draft entities — confirm stage on every product setup.
 - **Never hard-save a product with failing tests** unless the user explicitly said "I know, ship it anyway" and you've shown them the diff.
-- **Every hard-save against `production` requires a fresh `AskUserQuestion` confirmation, no matter how trivial the change.** Show the diff (current → new value), the `validFrom` you'll commit (server-resolved), and the test cohort status. A hard-save mutates revenue-bearing config for every customer of that tenant — one prior "yes please" earlier in the session is not standing authorization. This rule applies to both FULL workflow step 9 and EDIT-mode step E6. The auto-bump and REST-end-to-end nature of the new workflow do **NOT** relax the prod-safety rule.
+- **Every hard-save against `production` requires a fresh confirmation from the user, no matter how trivial the change.** Show the diff (current → new value), the `validFrom` you'll commit (server-resolved), and the test cohort status. A hard-save mutates revenue-bearing config for every customer of that tenant — one prior "yes please" earlier in the session is not standing authorization. This rule applies to both FULL workflow step 9 and EDIT-mode step E6. The auto-bump and REST-end-to-end nature of the new workflow do **NOT** relax the prod-safety rule.
 - **The `PATCH /v5/transportshapes/{id}/products` concurrency model is naive read-modify-write.** Two simultaneous PATCHes on the same shape can stomp each other's adds. When batching, sequential is safer.
 - **Always pass server-resolved `validFrom` along to the user in your summary** — don't pretend you know what value the server picked. Read it back from the response (`POST /products` and `POST /product-bricks` both return `{ id, validFrom }`).
 

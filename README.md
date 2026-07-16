@@ -2,9 +2,14 @@
 
 *Do more. With Orbit.*
 
-Official [Claude Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)
-for **Orbit** — the AI-first Logistics Operating System. Each skill teaches Claude how to accomplish a real Orbit task
-end-to-end against Orbit's **public REST API** — no internal access, just your API key.
+Official [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)
+for **Orbit** — the AI-first Logistics Operating System. Each skill teaches your AI agent how to
+accomplish a real Orbit task end-to-end against Orbit's **public REST API** — no internal access,
+just your API key.
+
+The Agent Skills format (`SKILL.md`) is an [open standard](https://agentskills.io), so these skills
+work in Claude Code, claude.ai, and other agents that support it (OpenAI Codex, Cursor, Gemini CLI,
+Windsurf, …) — see [Install](#install).
 
 Maintained by Orbit. **Official and supported** — see [Support](#support).
 
@@ -19,7 +24,7 @@ More skills will be added over time. Each is self-contained.
 
 ## Install
 
-Skills don't sync across surfaces — pick the path for where you use Claude.
+Skills don't sync across surfaces — pick the path for your agent.
 
 ### Claude Code — plugin marketplace (recommended)
 
@@ -43,6 +48,19 @@ cp -R plugins/orbit-products/skills/orbit-products ~/.claude/skills/
 
 Zip a skill folder (the inner `skills/<name>/` directory) and upload it under
 Settings → Capabilities → Skills.
+
+### Other agents (OpenAI Codex, Cursor, Gemini CLI, Windsurf, …)
+
+The `SKILL.md` format is an [open standard](https://agentskills.io) that many agents read, not just
+Claude. To use a skill elsewhere, place the skill folder — the inner
+`plugins/<name>/skills/<name>/` directory — wherever your agent looks for skills, and check your
+agent's documentation for the exact location. The skills are written tool-agnostically, so any
+capable agent can follow them.
+
+```bash
+# reuse a skill with another agent — copy its folder into that agent's skills directory
+cp -R plugins/orbit-products/skills/orbit-products <your-agents-skills-directory>/
+```
 
 ## Using a skill
 
@@ -71,6 +89,7 @@ Every skill will confirm two things before doing anything that writes:
 | Claude Code | ✅ (plugin marketplace or manual) |
 | claude.ai | ✅ (zip upload) |
 | Claude API | ✅ (Skills API upload) |
+| Codex · Cursor · Gemini CLI · Windsurf · other Agent-Skills tools | ✅ (place the skill folder in the agent's skills directory) |
 
 ## Versioning
 

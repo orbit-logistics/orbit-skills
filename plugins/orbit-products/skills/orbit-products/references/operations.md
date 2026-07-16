@@ -6,19 +6,17 @@ Operational reference for the parts of product setup that aren't authoring code 
 
 **Create Product, Create Brick, Add product to TransportShape** are all API-key REST now. See `references/rest-endpoints.md` § "What's new" for the full list of endpoints. The handoffs that still require the Orbit MissionControl UI are listed in § "Remaining MissionControl-only handoffs" below.
 
-The clipboard-first rule below still applies for the rare handoffs that survive (Hub gating via `Shop.offeredProducts`, voucher catalogue, free-form TransportShape edit).
+The paste-ready rule below still applies for the rare handoffs that survive (Hub gating via `Shop.offeredProducts`, voucher catalogue, free-form TransportShape edit).
 
-## Clipboard-first rule for the rare manual paste
+## Paste-ready rule for the rare manual paste
 
-Every handoff that still involves pasting content **must** pre-load the user's clipboard via `pbcopy` before announcing the handoff. The user is on macOS — chat-copy is unreliable for multi-line code (partial selection, smart-quote substitution). Pattern:
+Every handoff that still involves pasting content **must** make the exact value easy to paste before announcing the handoff — copy it to the clipboard if you can, otherwise present it clearly in a fenced block. Chat-copy is unreliable for multi-line code (partial selection, smart-quote substitution), so hand over the exact content, unedited:
 
-```bash
-pbcopy <<'EOF'
+```text
 <the exact content to paste>
-EOF
 ```
 
-Then say: "I've copied **X** to your clipboard. Paste it into [field name] in [UI path], save, and tell me 'ready' so I can load the next one." For sequential pastes (e.g. multiple shop edits in a row), load one at a time, await confirmation, then load the next. Never batch.
+Then say: "Here's **X** ready to paste. Paste it into [field name] in [UI path], save, and tell me 'ready' so I can load the next one." For sequential pastes (e.g. multiple shop edits in a row), hand over one at a time, await confirmation, then the next. Never batch.
 
 ## Remaining MissionControl-only handoffs
 

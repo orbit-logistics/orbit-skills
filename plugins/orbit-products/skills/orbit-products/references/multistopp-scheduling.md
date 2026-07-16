@@ -236,7 +236,7 @@ curl -s -X POST "https://api.staging.orbit.do/v5/hard-save/product-bricks" \
   -d "{\"sessionToken\":\"$SESSION_TOKEN\",\"keepTestCaseIds\":[]}"
 ```
 
-Inspect the soft-save response's `summary` and `products[].testCaseResults` before hard-saving — see `references/rest-endpoints.md` for the full inspect-before-commit pattern. If the user has not provided an API key yet, ask via `AskUserQuestion`. Default base URL is `https://api.{stage}.orbit.do/v5`.
+Inspect the soft-save response's `summary` and `products[].testCaseResults` before hard-saving — see `references/rest-endpoints.md` for the full inspect-before-commit pattern. If the user has not provided an API key yet, ask the user for it. Default base URL is `https://api.{stage}.orbit.do/v5`.
 
 ## Reference brick template
 

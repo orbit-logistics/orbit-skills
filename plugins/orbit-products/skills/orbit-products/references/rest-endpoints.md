@@ -576,7 +576,7 @@ Response:
 
 ## Asking for the API key
 
-When you need a key the user hasn't provided yet, ask via `AskUserQuestion`. Always confirm the stage and tenant before any mutating call.
+When you need a key the user hasn't provided yet, ask the user for it. Always confirm the stage and tenant before any mutating call.
 
 ## Endpoints that don't exist (yet)
 
