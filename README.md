@@ -1,7 +1,9 @@
 # Orbit Skills
 
+*Do more. With Orbit.*
+
 Official [Claude Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)
-for the **Orbit logistics platform**. Each skill teaches Claude how to accomplish a real Orbit task
+for **Orbit** — the AI-first Logistics Operating System. Each skill teaches Claude how to accomplish a real Orbit task
 end-to-end against Orbit's **public REST API** — no internal access, just your API key.
 
 Maintained by Orbit. **Official and supported** — see [Support](#support).

@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orbit-skills",
-  "description": "Official Claude Agent Skills for the Orbit logistics platform — build against Orbit's public REST API for document generation, product configuration, and more.",
+  "description": "Official Claude Agent Skills for Orbit, the AI-first Logistics Operating System — build against Orbit's REST API for document generation, product configuration, and more.",
   "owner": {
     "name": "Orbit",
     "email": "support@orbit.do"
