@@ -6,8 +6,8 @@ Liquid patterns it needs, and the gotchas specific to it. Use it to translate a 
 need a loading list per tour" into the right `dataObjects` and render call.
 
 Field names differ per tenant and per entity — always confirm the actual properties by fetching a
-real entity (see `references/liquid.md` → *Discovering an entity's fields*). This catalogue tells
-you *which entities* and *what to put on the page*, not tenant-specific property ids.
+real entity (see `references/liquid.md` → _Discovering an entity's fields_). This catalogue tells
+you _which entities_ and _what to put on the page_, not tenant-specific property ids.
 
 ---
 
@@ -33,12 +33,19 @@ to the driver, or shown in the cab.
   block.
 - **On the page:** the tour display id and date, the driver/vehicle, then a table iterating
   `tour.stops` in order (`{% for stop in tour.stops %}`) — sequence number, address, time window
-  (`formatTime`), and the loads to handle at that stop. A `generateLoadDeepLink` per load row lets
-  staff jump back into the system.
+  (`formatTime`), and the loads to handle at that stop. A deep-link QR per row (and one for the
+  tour in the footer) lets staff and drivers scan straight back into the system.
+- **Per-shipment detail:** each entry of `tour.loads` carries a `load.shipment` summary resolved at
+  render time — `shipperName`, `extras`, `pickupCompanyName`, `dropoffCompanyName`, `displayName`.
+  That is what makes a loading list actually useful: who the goods belong to, which party they came
+  from and go to, and any handling requirement (e.g. a temperature `extra`) shown per row. Guard
+  each with `default` — the enrichment is best-effort.
 - **`documentType`:** `loading-list`. Attach to the `tour`.
-- **Gotcha:** stop order is the whole point — rely on the tour's stop ordering, and show
+- **Gotchas:** (1) stop order is the whole point — rely on the tour's stop ordering, and show
   `forloop.index` as the visible sequence. Don't sort client-side in ways that diverge from the
-  planned route.
+  planned route. (2) Only the curated `load.shipment` summary is on a tour load — not the full
+  shipment. If you need a field that is not in that summary, render a separate shipment document
+  instead of expecting it here.
 
 ## Shipment / parcel label
 
@@ -102,8 +109,8 @@ signature/photos.
   stop.
 - **`documentType`:** `proof-of-delivery`. Attach to the `shipment`; when it belongs to a specific
   stop, use `slotType: "proof"` (or `"stop_document"`) with the stop position in `slotContext`.
-- **Gotcha:** the *captured* proof (the driver's photos and signature taken in the mobile app) is a
-  separate concept from a *rendered* POD document. This template produces a paper summary; it does
+- **Gotcha:** the _captured_ proof (the driver's photos and signature taken in the mobile app) is a
+  separate concept from a _rendered_ POD document. This template produces a paper summary; it does
   not replace the in-app capture. If the captured images must appear, reference them by their
   document links rather than expecting raw image data in the template variables.
 
