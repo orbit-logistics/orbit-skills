@@ -1,7 +1,7 @@
 {
   "name": "orbit-document-templates",
   "description": "Author, render, attach, and version Orbit document templates (delivery notes, loading lists, shipment labels, CMR, invoices) as PDFs via the Orbit public REST API.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": { "name": "Orbit", "email": "support@orbit.do" },
   "homepage": "https://github.com/orbit-logistics/orbit-skills/tree/main/plugins/orbit-document-templates"
 }

@@ -185,6 +185,14 @@ Each of these has bitten a real integration. Internalise them before you build.
   save time and 400s if it doesn't parse or references an undeclared data object.** The message is
   precise (`[de] content: Variable "carrier" is not available.` or a syntax error with line/col) —
   treat it as a fix-it loop: declare every data object your content reads. See `references/liquid.md`.
+- **Don't assume `font-family: Arial` silently degrades — actually web-safe names render as
+  metric-compatible equivalents** (Arial/Helvetica → Liberation Sans, Times New Roman → Liberation
+  Serif, Courier New → Liberation Mono), and symbols like ▲ ▼ → ❄ render via automatic fallback.
+  A template with NO `font-family` at all renders in a serif face — always set one on `body`.
+  Full font list and custom-font guidance: `references/liquid.md`.
+- **Don't assume corporate fonts are unavailable — actually `@font-face` with a publicly
+  reachable URL works** and the font is embedded in the PDF. Keep a provided family in the stack
+  as fallback.
 - **Don't assume rendering fires a webhook — actually only creating a DocumentLink does
   (`document-link-action-created`).** A render with no `documentLinks` produces no webhook, so an
   automation that waits for one will hang.
@@ -202,7 +210,8 @@ Read the one you need; each is self-contained.
   API: methods, paths, exact request/response fields, pagination, the render→download flow, and
   auth. Read before building any payload.
 - **`references/liquid.md`** — authoring templates: the Liquid variables exposed per data object,
-  the date/time and barcode filters, the load deep-link filter, localisation and the language
+  the date/time and barcode filters, the load deep-link filter, fonts and typography (available
+  families, symbol fallback, `@font-face` for corporate fonts), localisation and the language
   fallback, content validation, and how to discover an entity's available fields.
 - **`references/use-cases.md`** — the logistics document catalogue: delivery note (Lieferschein),
   loading list (Rollkarte), shipment/parcel label, CMR consignment note, invoice, transport order,

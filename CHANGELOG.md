@@ -8,6 +8,16 @@ version of that skill.
 
 ### Added
 
+- **`orbit-document-templates` 0.3.0** — document the renderer's font support.
+  - The curated font set: web-safe names (Arial, Helvetica, Times New Roman, Courier New) resolve
+    to metric-compatible equivalents (Liberation Sans / Serif / Mono), plus Noto Sans, Roboto
+    Condensed, Open Sans, and DejaVu Sans by name, with real bold/italic cuts.
+  - Symbol glyphs (▲ ▼ → ❄ …) now render via automatic fallback instead of disappearing.
+  - Templates without an explicit `font-family` render in a serif face — guidance to always set
+    one on `body`.
+  - Custom corporate fonts via `@font-face` with a publicly reachable URL, embedded at render
+    time, with fallback-stack guidance.
+
 - **`orbit-document-templates` 0.2.0** — document the render-time enrichment now available on the
   `tour` data object and the full set of deep-link filters.
   - `tour.loads[].shipment` — a curated per-load shipment summary (`id`, `displayName`,
