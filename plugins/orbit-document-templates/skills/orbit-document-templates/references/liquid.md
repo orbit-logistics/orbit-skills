@@ -23,21 +23,30 @@ supply an id for each, and each becomes a **root variable** in the template, key
 name:
 
 | Data object (declared / API) | Root variable in Liquid |
-| --- | --- |
-| `order` | `order` |
-| `shipment` | `shipment` |
-| `tour` | `tour` |
-| `carrier` | `carrier` |
-| `carrier-user` | `carrierUser` |
-| `carrier-team` | `carrierTeam` |
+| ---------------------------- | ----------------------- |
+| `order`                      | `order`                 |
+| `shipment`                   | `shipment`              |
+| `tour`                       | `tour`                  |
+| `carrier`                    | `carrier`               |
+| `carrier-user`               | `carrierUser`           |
+| `carrier-team`               | `carrierTeam`           |
 
 So a template that declares `["tour","order"]` accesses `{{ tour.* }}` and `{{ order.* }}`.
 
 Notes that matter:
 
-- **`tour`** is enriched at render time with a `driverName` field that is not part of the stored
-  tour — you can use `{{ tour.driverName }}` in a document even though it is not a persisted tour
-  property.
+- **`tour`** is enriched at render time with fields that are not part of the stored tour — you can
+  use them in a document even though they are not persisted tour properties:
+  - `{{ tour.driverName }}` — the assigned driver's name.
+  - `{{ load.shipment.* }}` on every entry of `tour.loads` — a **curated summary** of the shipment
+    that load belongs to: `id`, `displayName`, `shipperId`, `shipperName`, `extras`,
+    `pickupCompanyName`, `dropoffCompanyName`. This is what lets a tour document show per-shipment
+    facts (who booked it, temperature/handling requirements, the origin and destination parties)
+    without declaring `shipment` as a second data object — which you cannot do per load anyway,
+    since a tour carries many.
+- Both tour enrichments are **best-effort**: they never fail a render. If a lookup fails or the
+  load has no shipment, the fields are simply absent and render empty. Guard anything load-bearing
+  with a `default` filter, e.g. `{{ load.shipment.shipperName | default: "—" }}`.
 - **`carrier`** is passed through a masking step so that carrier credentials/secrets can never leak
   into a rendered document. Do not expect secret fields to be present.
 - **`carrier-team`** requires `carrier` to be resolvable, so declare `carrier` alongside it.
@@ -77,11 +86,11 @@ Loaded: {{ tour.plannedStart | formatDate: 'de' }} at {{ tour.plannedStart | for
 
 Three filters turn a string value into an inline **SVG** barcode embedded in the PDF:
 
-| Filter | Symbology | Practical cap |
-| --- | --- | --- |
-| `{{ value | code128 }}` | Code 128 (linear, with human-readable text under it) | ~2,000 chars |
-| `{{ value | qrcode }}` | QR Code | ~4,000 chars |
-| `{{ value | datamatrix }}` | Data Matrix | ~2,000 chars |
+| Filter    | Symbology      | Practical cap                                        |
+| --------- | -------------- | ---------------------------------------------------- | ------------ |
+| `{{ value | code128 }}`    | Code 128 (linear, with human-readable text under it) | ~2,000 chars |
+| `{{ value | qrcode }}`     | QR Code                                              | ~4,000 chars |
+| `{{ value | datamatrix }}` | Data Matrix                                          | ~2,000 chars |
 
 ```liquid
 <div class="label">
@@ -95,11 +104,36 @@ PDF rather than throwing — the render still "succeeds", so a broken barcode is
 only catch by looking at the output. Keep encoded payloads short (an id or a tracking string, not a
 whole address block).
 
-## The load deep-link filter
+## Deep-link filters (scannable ORNs)
 
-`{{ loadId | generateLoadDeepLink: shipmentId, tenantId }}` produces a deep link to a specific load.
-Useful on loading lists where each row should link back into the system. Supply the load id as the
-input and the shipment id + tenant id as arguments.
+Three filters turn ids into an Orbit deep link — `orbit-cockpit://resolve?orn=orn:<tenant>:…` —
+that the driver app resolves when scanned. Pipe the result into `qrcode` to make it scannable.
+
+| Filter                                                       | Resolves to                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `{{ loadId \| generateLoadDeepLink: shipmentId, tenantId }}` | one physical load (the app also learns _which_ load was scanned) |
+| `{{ shipmentId \| generateShipmentDeepLink: tenantId }}`     | the whole shipment                                               |
+| `{{ tourId \| generateTourDeepLink: tenantId }}`             | the tour                                                         |
+
+In a tour document every argument is already on the data object:
+
+```liquid
+{{ tour.id         | generateTourDeepLink: tour.tenant     | qrcode }}
+{{ load.shipmentId | generateShipmentDeepLink: tour.tenant | qrcode }}
+{{ load.id         | generateLoadDeepLink: load.shipmentId, tour.tenant | qrcode }}
+```
+
+Pick the level that matches what the row _is_: a row per pallet → load; a row per shipment →
+shipment; the document footer → tour.
+
+**Encode the deep link, never a bare id.** The app extracts the ORN from whatever it scanned; a
+raw id like `B0VITJ` carries no ORN and resolves to nothing. This is the single most common way a
+document's QR codes end up as dead ends.
+
+**Give an ORN QR room.** A deep link is ~50 characters, which QR encodes as a 33×33 module grid —
+roughly twice the density of a bare id. Below about 12 mm the modules get too fine for phone
+cameras and office printers to read reliably. Size the QR box accordingly, and scan a printed
+proof rather than trusting the on-screen preview.
 
 ## Localisation and language fallback
 

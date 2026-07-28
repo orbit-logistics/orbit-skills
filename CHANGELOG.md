@@ -4,6 +4,22 @@ All notable changes to the skills in this repo are documented here. Each skill i
 independently (SemVer); a change to the Orbit API that affects a skill is released as a new
 version of that skill.
 
+## 2026-07-28
+
+### Added
+
+- **`orbit-document-templates` 0.2.0** — document the render-time enrichment now available on the
+  `tour` data object and the full set of deep-link filters.
+  - `tour.loads[].shipment` — a curated per-load shipment summary (`id`, `displayName`,
+    `shipperId`, `shipperName`, `extras`, `pickupCompanyName`, `dropoffCompanyName`), so a tour
+    document can show who booked each shipment, its handling requirements, and the origin and
+    destination parties without declaring a second data object.
+  - `generateShipmentDeepLink` and `generateTourDeepLink` alongside the existing
+    `generateLoadDeepLink`, so any row or footer of a document can carry a scannable ORN rather
+    than a bare id (which resolves to nothing when scanned).
+  - Guidance on sizing QR codes for ORN payloads, and on the best-effort nature of the tour
+    enrichment (guard fields with `default`).
+
 ## 2026-07-16
 
 ### Added
