@@ -11,6 +11,7 @@ data and converts the result to a PDF. This file is everything you need to write
 - [Date and time filters](#date-and-time-filters)
 - [Barcode filters](#barcode-filters)
 - [The load deep-link filter](#the-load-deep-link-filter)
+- [Fonts and typography](#fonts-and-typography)
 - [Localisation and language fallback](#localisation-and-language-fallback)
 - [Loops, conditionals, and validation](#loops-conditionals-and-validation)
 
@@ -134,6 +135,60 @@ document's QR codes end up as dead ends.
 roughly twice the density of a bare id. Below about 12 mm the modules get too fine for phone
 cameras and office printers to read reliably. Size the QR box accordingly, and scan a printed
 proof rather than trusting the on-screen preview.
+
+## Fonts and typography
+
+The renderer resolves fonts from a curated set it ships itself — nothing is loaded from the
+reader's device, so a PDF looks the same everywhere.
+
+**Web-safe names resolve to metric-compatible equivalents.** `Arial` and `Helvetica` render as
+Liberation Sans, `Times New Roman` as Liberation Serif, `Courier New` as Liberation Mono. These
+have identical character widths to their proprietary namesakes, so layouts built against the
+originals do not shift.
+
+**Families you can name directly:**
+
+| `font-family` value | Renders as | Use for |
+| --- | --- | --- |
+| `Arial`, `Helvetica` | Liberation Sans | general sans-serif text |
+| `Times New Roman` | Liberation Serif | serif/letter-style documents |
+| `Courier New` | Liberation Mono | reference numbers, tabular figures |
+| `Liberation Sans` / `Liberation Serif` / `Liberation Mono` | themselves | same, by their real names |
+| `Noto Sans` | Noto Sans | modern sans with wide glyph coverage |
+| `Roboto Condensed` | Roboto Condensed | dense tables, narrow columns |
+| `Open Sans` | Open Sans | the classic default sans |
+| `DejaVu Sans` | DejaVu Sans | broad symbol coverage |
+| `sans-serif` / `serif` / `monospace` | Liberation Sans / Serif / Mono | generic fallbacks |
+
+Regular, **bold**, *italic*, and ***bold-italic*** are real cuts for the Liberation and Noto
+families (Roboto Condensed: regular + bold) — no faux styling.
+
+**A template that sets no `font-family` at all renders in a serif face** — standard browser
+behaviour. Set an explicit `font-family` on `body` in every template.
+
+**Symbols render reliably.** Glyphs like ▲ ▼ → ❄ ✓ ● ★ fall back to symbol fonts automatically
+instead of disappearing. Not covered by design: CJK scripts and colour emoji — use a custom font
+(below) if a document needs them.
+
+### Custom fonts via `@font-face`
+
+Corporate fonts don't need to be pre-installed: declare them with a publicly reachable URL and the
+renderer downloads and embeds them at render time.
+
+```css
+@font-face {
+  font-family: "BrandFont";
+  src: url("https://example.com/fonts/BrandFont-Regular.ttf");
+}
+body { font-family: "BrandFont", "Liberation Sans", sans-serif; }
+```
+
+- The URL must be publicly accessible without authentication at render time.
+- TrueType/OpenType files are the verified path.
+- Always keep a provided family in the stack as fallback — if the URL is unreachable the text
+  falls through to it instead of failing the render.
+- Declare one `@font-face` per cut (regular, bold, italic) with matching `font-weight` /
+  `font-style`, or the browser will fake the styling.
 
 ## Localisation and language fallback
 
