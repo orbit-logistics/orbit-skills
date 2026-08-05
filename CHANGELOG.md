@@ -4,6 +4,21 @@ All notable changes to the skills in this repo are documented here. Each skill i
 independently (SemVer); a change to the Orbit API that affects a skill is released as a new
 version of that skill.
 
+## 2026-08-05
+
+### Added
+
+- **`orbit-document-templates` 0.4.0** — document how to print a tenant's custom properties.
+  - Custom fields arrive as a `properties` record keyed by the property's stable id. Indexing into
+    it directly stops the template from saving; the reference now shows the iteration pattern that
+    works, and explains why assigning to locals first gives you a clean empty state.
+  - Adds the corresponding validation error — "Cannot access property … on non-object" — to the
+    list of messages the save step can return, alongside the syntax and undeclared-variable shapes.
+  - Notes that property ids belong to the tenant you are authoring for, and are not a shared
+    vocabulary between tenants.
+  - Adds a caution for anyone drafting templates as files: HTML formatters rewrite Liquid tags that
+    sit in attribute position into markup that no longer parses.
+
 ## 2026-07-28
 
 ### Added

@@ -14,6 +14,7 @@ data and converts the result to a PDF. This file is everything you need to write
 - [Fonts and typography](#fonts-and-typography)
 - [Localisation and language fallback](#localisation-and-language-fallback)
 - [Loops, conditionals, and validation](#loops-conditionals-and-validation)
+- [Custom properties on a document](#custom-properties-on-a-document)
 
 ---
 
@@ -148,19 +149,19 @@ originals do not shift.
 
 **Families you can name directly:**
 
-| `font-family` value | Renders as | Use for |
-| --- | --- | --- |
-| `Arial`, `Helvetica` | Liberation Sans | general sans-serif text |
-| `Times New Roman` | Liberation Serif | serif/letter-style documents |
-| `Courier New` | Liberation Mono | reference numbers, tabular figures |
-| `Liberation Sans` / `Liberation Serif` / `Liberation Mono` | themselves | same, by their real names |
-| `Noto Sans` | Noto Sans | modern sans with wide glyph coverage |
-| `Roboto Condensed` | Roboto Condensed | dense tables, narrow columns |
-| `Open Sans` | Open Sans | the classic default sans |
-| `DejaVu Sans` | DejaVu Sans | broad symbol coverage |
-| `sans-serif` / `serif` / `monospace` | Liberation Sans / Serif / Mono | generic fallbacks |
+| `font-family` value                                        | Renders as                     | Use for                              |
+| ---------------------------------------------------------- | ------------------------------ | ------------------------------------ |
+| `Arial`, `Helvetica`                                       | Liberation Sans                | general sans-serif text              |
+| `Times New Roman`                                          | Liberation Serif               | serif/letter-style documents         |
+| `Courier New`                                              | Liberation Mono                | reference numbers, tabular figures   |
+| `Liberation Sans` / `Liberation Serif` / `Liberation Mono` | themselves                     | same, by their real names            |
+| `Noto Sans`                                                | Noto Sans                      | modern sans with wide glyph coverage |
+| `Roboto Condensed`                                         | Roboto Condensed               | dense tables, narrow columns         |
+| `Open Sans`                                                | Open Sans                      | the classic default sans             |
+| `DejaVu Sans`                                              | DejaVu Sans                    | broad symbol coverage                |
+| `sans-serif` / `serif` / `monospace`                       | Liberation Sans / Serif / Mono | generic fallbacks                    |
 
-Regular, **bold**, *italic*, and ***bold-italic*** are real cuts for the Liberation and Noto
+Regular, **bold**, _italic_, and **_bold-italic_** are real cuts for the Liberation and Noto
 families (Roboto Condensed: regular + bold) — no faux styling.
 
 **A template that sets no `font-family` at all renders in a serif face** — standard browser
@@ -180,7 +181,9 @@ renderer downloads and embeds them at render time.
   font-family: "BrandFont";
   src: url("https://example.com/fonts/BrandFont-Regular.ttf");
 }
-body { font-family: "BrandFont", "Liberation Sans", sans-serif; }
+body {
+  font-family: "BrandFont", "Liberation Sans", sans-serif;
+}
 ```
 
 - The URL must be publicly accessible without authentication at render time.
@@ -225,7 +228,7 @@ When a template is created or updated, Orbit **validates** it server-side and re
 template with a `400` — the Liquid must parse, and every variable path you reference must either
 resolve against the template's declared `dataObjects` or be locally defined (`assign`/`capture`/`for`).
 Use this validation as a correction loop rather than fighting it: the error message is precise and
-tells you exactly what to fix. Two shapes you will see, per language key:
+tells you exactly what to fix. Three shapes you will see, per language key:
 
 - **Syntax error**, with line and column, e.g.
   `[de] content: Syntax error: tag {% for s in tour.stops %} not closed, line:1, col:13`
@@ -234,8 +237,50 @@ tells you exactly what to fix. Two shapes you will see, per language key:
   → either add `carrier` to the template's `dataObjects`, or remove the reference. This is the more
   common trap: referencing `{{ carrier.name }}` while `dataObjects` is only `["tour"]` fails at save
   time, not silently at render time.
+- **Property access on a non-object**, e.g.
+  `[de] content: Cannot access property "service-level" on non-object "properties"`
+  → see the custom-properties section below; reach the value by iterating the record rather than
+  indexing into it.
 
 So the discipline is simple: **declare every data object your content reads.** If the create/update
 call 400s with a `content:` message, read the `[lang]` prefix to see which localisation failed and
 the message to see whether it is a syntax fix or a missing `dataObjects` entry, correct it, and
 resubmit. A template only saves once all its localisations validate.
+
+## Custom properties on a document
+
+Tenants define their own fields — a colour code, a delivery day, a handling flag — and Orbit carries
+them on the entity as a `properties` record keyed by the property's stable id. Printing one is a
+common reason to reach past the standard fields.
+
+**Index into that record and the template will not save.** `{{ shipment.properties["colour"] }}`
+fails validation with `Cannot access property "colour" on non-object "properties"`, because the
+record is not addressable that way while the template is being checked. The pattern that saves and
+renders is to walk the record and pick out the ids you care about:
+
+```liquid
+{% assign colour = nil %}
+{% assign deliveryDay = nil %}
+{% for property in shipment.properties %}
+  {% case property[0] %}
+    {% when "colour" %}{% assign colour = property[1] %}
+    {% when "delivery-day" %}{% assign deliveryDay = property[1] %}
+  {% endcase %}
+{% endfor %}
+
+{% if colour %}<span class="chip">{{ colour }}</span>{% endif %}
+```
+
+Each entry yields `property[0]` as the id and `property[1]` as the value. Assigning to locals first
+also gives you a natural empty state: a property nobody filled in stays `nil`, so the `{% if %}`
+simply prints nothing instead of leaving a stray label on the page.
+
+**Property ids are tenant data, not a shared vocabulary.** The same business concept has a different
+id in every tenant, and an id can be renamed. Read the ids from the tenant you are authoring for,
+and treat a template that references them as belonging to that tenant.
+
+> **Authoring in files?** Liquid tags sitting in HTML attribute position — for example
+> `<tr {% if isEven %}class="band"{% endif %}>` — look like malformed attributes to HTML formatters,
+> which happily rewrite them into something that no longer parses. Either keep the tag out of
+> attribute position (build the class into a variable first, then print it inside the quotes), or
+> exclude template files from your formatter.
