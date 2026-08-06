@@ -149,19 +149,19 @@ originals do not shift.
 
 **Families you can name directly:**
 
-| `font-family` value                                        | Renders as                     | Use for                              |
-| ---------------------------------------------------------- | ------------------------------ | ------------------------------------ |
-| `Arial`, `Helvetica`                                       | Liberation Sans                | general sans-serif text              |
-| `Times New Roman`                                          | Liberation Serif               | serif/letter-style documents         |
-| `Courier New`                                              | Liberation Mono                | reference numbers, tabular figures   |
-| `Liberation Sans` / `Liberation Serif` / `Liberation Mono` | themselves                     | same, by their real names            |
-| `Noto Sans`                                                | Noto Sans                      | modern sans with wide glyph coverage |
-| `Roboto Condensed`                                         | Roboto Condensed               | dense tables, narrow columns         |
-| `Open Sans`                                                | Open Sans                      | the classic default sans             |
-| `DejaVu Sans`                                              | DejaVu Sans                    | broad symbol coverage                |
-| `sans-serif` / `serif` / `monospace`                       | Liberation Sans / Serif / Mono | generic fallbacks                    |
+| `font-family` value | Renders as | Use for |
+| --- | --- | --- |
+| `Arial`, `Helvetica` | Liberation Sans | general sans-serif text |
+| `Times New Roman` | Liberation Serif | serif/letter-style documents |
+| `Courier New` | Liberation Mono | reference numbers, tabular figures |
+| `Liberation Sans` / `Liberation Serif` / `Liberation Mono` | themselves | same, by their real names |
+| `Noto Sans` | Noto Sans | modern sans with wide glyph coverage |
+| `Roboto Condensed` | Roboto Condensed | dense tables, narrow columns |
+| `Open Sans` | Open Sans | the classic default sans |
+| `DejaVu Sans` | DejaVu Sans | broad symbol coverage |
+| `sans-serif` / `serif` / `monospace` | Liberation Sans / Serif / Mono | generic fallbacks |
 
-Regular, **bold**, _italic_, and **_bold-italic_** are real cuts for the Liberation and Noto
+Regular, **bold**, *italic*, and ***bold-italic*** are real cuts for the Liberation and Noto
 families (Roboto Condensed: regular + bold) — no faux styling.
 
 **A template that sets no `font-family` at all renders in a serif face** — standard browser
@@ -181,9 +181,7 @@ renderer downloads and embeds them at render time.
   font-family: "BrandFont";
   src: url("https://example.com/fonts/BrandFont-Regular.ttf");
 }
-body {
-  font-family: "BrandFont", "Liberation Sans", sans-serif;
-}
+body { font-family: "BrandFont", "Liberation Sans", sans-serif; }
 ```
 
 - The URL must be publicly accessible without authentication at render time.
@@ -253,10 +251,7 @@ Tenants define their own fields — a colour code, a delivery day, a handling fl
 them on the entity as a `properties` record keyed by the property's stable id. Printing one is a
 common reason to reach past the standard fields.
 
-**Index into that record and the template will not save.** `{{ shipment.properties["colour"] }}`
-fails validation with `Cannot access property "colour" on non-object "properties"`, because the
-record is not addressable that way while the template is being checked. The pattern that saves and
-renders is to walk the record and pick out the ids you care about:
+**Read a property by walking the record**, picking out the ids you care about as you go:
 
 ```liquid
 {% assign colour = nil %}
@@ -275,12 +270,16 @@ Each entry yields `property[0]` as the id and `property[1]` as the value. Assign
 also gives you a natural empty state: a property nobody filled in stays `nil`, so the `{% if %}`
 simply prints nothing instead of leaving a stray label on the page.
 
+Reach for the value by index — `{{ shipment.properties["colour"] }}` — and the save step answers
+with `Cannot access property "colour" on non-object "properties"`. Take it as a pointer back to the
+loop above rather than a problem with your property id.
+
 **Property ids are tenant data, not a shared vocabulary.** The same business concept has a different
 id in every tenant, and an id can be renamed. Read the ids from the tenant you are authoring for,
 and treat a template that references them as belonging to that tenant.
 
 > **Authoring in files?** Liquid tags sitting in HTML attribute position — for example
-> `<tr {% if isEven %}class="band"{% endif %}>` — look like malformed attributes to HTML formatters,
-> which happily rewrite them into something that no longer parses. Either keep the tag out of
-> attribute position (build the class into a variable first, then print it inside the quotes), or
-> exclude template files from your formatter.
+> `<tr {% if isEven %}class="band"{% endif %}>` — read as malformed attributes by HTML formatters,
+> which rewrite them into markup that no longer parses. Either keep the tag out of attribute
+> position (build the class into a variable first, then print it inside the quotes), or exclude
+> template files from your formatter.
