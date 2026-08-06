@@ -4,6 +4,22 @@ All notable changes to the skills in this repo are documented here. Each skill i
 independently (SemVer); a change to the Orbit API that affects a skill is released as a new
 version of that skill.
 
+## 2026-08-06
+
+### Added
+
+- **`orbit-document-templates` 0.4.0** — document how to print a tenant's custom properties.
+  - Custom fields — a colour code, a delivery day, a handling flag — travel on an entity as a
+    `properties` record keyed by the property's stable id. The reference now shows the pattern that
+    reads them onto a document, and why assigning to locals first gives an unfilled property a
+    clean empty state on the page instead of a stray label.
+  - Property ids are tenant data: the same business concept carries a different id in every tenant,
+    so a template that names them belongs to that tenant.
+  - The save-step error list grows from two shapes to three, so a template that reaches for a
+    property the long way round points at its own fix.
+  - A note for anyone drafting templates as files: keep Liquid tags out of HTML attribute position,
+    where formatters rewrite them.
+
 ## 2026-07-28
 
 ### Added
