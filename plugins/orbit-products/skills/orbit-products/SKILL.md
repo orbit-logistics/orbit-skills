@@ -101,7 +101,8 @@ curl -X POST "$BASE/soft-save/products" -H "X-API-KEY: $KEY" -H "Content-Type: a
 
 # 5. HARD-SAVE bricks + product so the brick links go live (required before /execute will see them).
 #    /execute reads the LAST-HARD-SAVED product, not the soft-save's pending state.
-#    keepTestCaseIds=[] is correct here — there are no test cases yet.
+#    keepTestCaseIds=[] is correct here ONLY because no test cases exist yet.
+#    On any later hard-save (product, brick, or data-pool), pass the full active cohort.
 curl -X POST "$BASE/hard-save/product-bricks" -H "X-API-KEY: $KEY" -H "Content-Type: application/json" -d \
   '{"sessionToken":"'"$BRICK_TKN"'","keepTestCaseIds":[]}'
 curl -X POST "$BASE/hard-save/products" -H "X-API-KEY: $KEY" -H "Content-Type: application/json" -d \
@@ -180,7 +181,8 @@ Run this loop end-to-end. **Test cases are not a quality net — they are the de
                   send are archived; use the newTestCaseIds in the response for any follow-up
                   call.** (Hard-save does NOT re-run tests — soft-save was the gate.)
 11. GATE        → PATCH /v5/transportshapes/{id}/products with {add: [productId], target: "sales"|"purchasing"}.
-                  For Hub: also add to Shop.offeredProducts (still tRPC-only — see step note).
+                  Orbit Hub reads the booking flow's shape gating; Shop.offeredProducts is only
+                  a fallback for shapes without sales products (see step note).
 12. SUMMARIZE   → report what was built. **HARD GATE: do not declare done unless ≥ 3 green
                   ProductTestCases exist (1 happy + 1 boundary + 1 infeasibility minimum).**
                   If the user wants to ship anyway, surface it as an explicit OPEN item with
@@ -284,7 +286,7 @@ Product setup is a 30-60 minute task with persistent state (a session token, a b
 - Capture 2-4 ProductTestCases and run them
 - Iterate to green (fix / remove-assertion / review-flow)
 - Hard-save (note newTestCaseIds for follow-ups)
-- Gate via PATCH /transportshapes/{id}/products (+ Shop.offeredProducts if Hub)
+- Gate via PATCH /transportshapes/{id}/products (Hub reads the shape gating)
 - Final summary report to user
 
 Skip the spec-interview step if the user came in with a clean spec. Skip the gate step if it's an edit to an already-gated product. Other than that, the recipe is fixed.
@@ -568,6 +570,7 @@ Once green: `POST /hard-save/products` (and `/hard-save/product-bricks`) with th
 
 - Consumes the session token (single-use, 10-minute TTL — re-soft-save if expired).
 - Commits the pending payload to a new version (server-resolved validFrom).
+- **Cohort rotation applies to product, brick AND data-pool hard-saves alike.** Any hard-save whose `keepTestCaseIds` omits existing cohort ids archives them — an empty array empties the cohort. Data-pool hard-saves rotate the cohorts of every product whose bricks read the pool. Before any hard-save on an established setup, fetch each affected product's active cohort (`GET /products/{id}/test-cases`, entries with `cohortTimestamp === 0`) and pass those ids in `keepTestCaseIds`.
 - **Rotates the test cohort.** Every id in `keepTestCaseIds` is **archived** against the previous entity version (its `cohortTimestamp` becomes non-zero). For each kept test case a **new test-case row** is created against the just-persisted entity version, with the soft-save's computed output as the new ground truth. The new IDs come back in `response.newTestCaseIds`. **The IDs you sent are no longer the current cohort.**
 - Returns `{ saved, entityType, testCasesCreated, testCasesDeleted, newTestCaseIds, entity }`.
 - **Does not run tests.** That's why step 5's response inspection mattered.
@@ -591,7 +594,7 @@ A product that no shape exposes is invisible. After hard-save:
 - **Discovering the right shape ID.** Use `GET /v5/transportshapes` to list all shapes for the tenant. The conventional Hub-gating shape is `migrated-shop-shape-{tenantId}-{tenantId}` BUT this is not present on every tenant (it's only created by the migration of legacy webshop tenants). On a tenant that doesn't have it, look for any shape with `configuration.products.sales.ids` populated — that's the de facto sales/Hub shape. Confirm with the user before gating to a non-conventional shape, especially on production.
 - If `shape.configuration.products.{sales|purchasing}.mustBeFeasible: true` is set, only feasible products show — make sure your feasibility brick handles the shape's typical traffic.
 - For multi-stop products, the shape's `configuration.outputs` must include `"tour"` alongside `"order"` and `"shipment"`, otherwise the booking flow silently loses the tour entity. See `references/product-anatomy.md` § TransportShape → `outputs`.
-- If the product is sales-typed and should appear in the customer-facing **Hub**, also add the product ID to `Shop.offeredProducts` (third gating layer). **This is the one remaining tRPC-only mutation** — there's no API-key REST equivalent for `Shop.offeredProducts` today. Use Mission UI: Settings → Shop → Offered Products. See `references/audience-and-extras.md` § "Hub activation".
+- For the customer-facing **Hub**, no extra activation step is needed beyond the shape gating: Orbit Hub resolves its bookable products from the booking flow's shape (`configuration.products.sales.ids`). `Shop.offeredProducts` acts only as a fallback when that list is empty, and it feeds the embeddable price-calculator widget. See `references/audience-and-extras.md` § "Hub activation".
 
 ## Step 11 — Summarize
 

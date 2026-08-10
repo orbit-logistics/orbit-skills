@@ -4,6 +4,26 @@ All notable changes to the skills in this repo are documented here. Each skill i
 independently (SemVer); a change to the Orbit API that affects a skill is released as a new
 version of that skill.
 
+## 2026-08-10
+
+### Changed
+
+- **`orbit-products` 0.1.1** — four documentation refinements from field usage.
+  - Product tooltips (`tooltipInfo`) are customer-visible: Orbit Hub renders them as the info
+    popover on the product card. The spec interview now asks for customer-facing copy there and
+    routes operator-internal nuance to ProductBrick descriptions, which surface only in the
+    operator's brick library.
+  - Test-case cohorts are preserved across every kind of hard-save. The cohort-rotation rule now
+    spells out that product, brick and data-pool hard-saves all rotate cohorts, and that the
+    active cohort ids belong in `keepTestCaseIds` on each of them — an empty array archives what
+    exists.
+  - Orbit Hub visibility follows the booking flow's shape gating (`products.sales.ids`), which is
+    editable via REST; `Shop.offeredProducts` is documented as the fallback for shapes without
+    sales products and as the source for the embeddable price calculator.
+  - Brick authors are pointed at the geocoder's ISO country codes
+    (`stop.geocoded.address.countryCode`) for country logic, since the form-submitted
+    `address.country` may carry a display name.
+
 ## 2026-08-06
 
 ### Added

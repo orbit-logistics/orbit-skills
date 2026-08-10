@@ -670,13 +670,15 @@ If a future date: capture it as the spec's `validFrom` and remind the agent to u
 
 If a price change is also scheduled (e.g., "rates go up 1 January"): note this for follow-up — that's a future brick edit, not a v1 concern.
 
-#### 6.4 Orbit MissionControl-internal tooltips
+#### 6.4 Product info tooltips (`tooltipInfo`)
 
-> "Is there nuance an operator should see when hovering the product in Orbit MissionControl — that doesn't belong on the customer card? For example: 'rates renegotiated 2026-01-01', 'only Hamburg-region drivers handle this', 'requires manual confirmation by sales'."
+> "Is there anything the booker should learn from the info icon on the product card — beyond the short description? For example: 'Price includes two hours of waiting time at loading and unloading', 'Delivery dates are confirmed within one working day'."
 
-This becomes `Product.tooltipInfo`, plain operator-internal strings.
+This becomes `Product.tooltipInfo` — and it is **customer-visible**: Orbit Hub renders it as the info popover next to the product name on the product card. Write it as customer-facing copy in the tenant's languages, to the same standard as the product description.
 
-**Manual-UAT contribution:** tooltips render correctly in the Orbit MissionControl product list.
+There is **no operator-internal free-text field on the Product.** Internal nuance ("rates renegotiated 2026-01-01", "requires manual confirmation by sales") belongs in the ProductBrick `description` fields, which surface only in the operator's brick library.
+
+**Manual-UAT contribution:** the info popover on the product card shows customer-appropriate copy in Orbit Hub.
 
 #### 6.5 Orbit Hub activation
 
