@@ -155,22 +155,18 @@ if (hasLiftgate) {
 
 If the spec says "we want to charge €25 for liftgate", that's a TransportShape configuration step + a pricing-brick branch. Both are needed.
 
-## Hub activation: `Shop.offeredProducts`
+## Hub activation: shape gating first, `Shop.offeredProducts` as fallback
 
-Orbit Hub (the customer-facing storefront) has its **own** activation gate, separate from `TransportShape.configuration.products.{sales|purchasing}.ids`. Even if a product is sales-typed, in a shape, and active — it does **not** appear in Orbit Hub unless the tenant's Shop has its ID in `Shop.offeredProducts`.
+Orbit Hub (the customer-facing storefront) resolves its bookable products from the TransportShape behind the active booking flow: `shape.configuration.products.sales.ids`. When that list is populated it is the source of truth for Hub visibility — and it is editable with API-key REST via `PATCH /v5/transportshapes/{id}/products`, so no extra activation step is needed.
 
-The Shop entity carries the field `offeredProducts: string[]`.
+`Shop.offeredProducts` serves two remaining purposes: it is the **fallback** product list when the flow's shape carries no sales products, and it feeds the embeddable price-calculator widget. Setting it is not required for regular Hub visibility.
 
-Failure mode: "I created a sales product, gated it through the shape, but it still doesn't show in Orbit Hub." → Check `Shop.offeredProducts`. Add the product ID and re-load.
-
-**The TransportShape that gates Orbit Hub visibility is conventionally `migrated-shop-shape-{tenantId}-{tenantId}`.** When debugging Orbit Hub visibility, default to checking that shape's `configuration.products.sales.ids` first — it is almost always the second layer below. See `references/product-anatomy.md` § TransportShape for what is and isn't safe to edit on that shape.
-
-The three gating layers, ordered (any one missing = invisible to customer):
+The gating layers, ordered (any one missing = invisible to the customer):
 
 1. **Product status** — `status: "active"` and `validFrom` ≤ transport date.
-2. **TransportShape** — product ID in `shape.configuration.products.{sales|purchasing}.ids` (and `mustBeFeasible` matches the product's feasibility). For Hub: this is normally `migrated-shop-shape-{tenantId}-{tenantId}`.
-3. **Orbit Hub** (only relevant for sales products visible in the customer-facing storefront) — product ID in `Shop.offeredProducts`.
+2. **TransportShape** — product ID in `shape.configuration.products.{sales|purchasing}.ids` (and `mustBeFeasible` compatible with the product's feasibility). For Hub this is the shape referenced by the Shop's booking flow — on migrated tenants conventionally `migrated-shop-shape-{tenantId}-{tenantId}`; check the Shop's `flowConfiguration` when in doubt.
+3. **Audience filters** — `shipperFilter` / `carrierFilter` still apply on top (render-time).
 
-For products visible only in Orbit MissionControl/TransportComposer, layers 1 + 2 are enough. For Orbit Hub-visible products, all three layers must align.
+Failure mode: "I created a sales product, gated it through the shape, but it still doesn't show in Orbit Hub." → Verify you gated the shape that the Shop's booking flow actually references, then check status/validFrom and the audience filter. `Shop.offeredProducts` only matters when the flow's shape lists no sales products at all.
 
-CRUD on `Shop.offeredProducts` is operator-only via `operators.shops.edit` (no API-key REST today). Use Orbit MissionControl: Settings → Shop → Offered Products → toggle the product → Save.
+If you do need to edit `Shop.offeredProducts` (fallback setups, price-calculator widget): it is operator-only via `operators.shops.edit` — no API-key REST today. Use Orbit MissionControl's shop settings.
