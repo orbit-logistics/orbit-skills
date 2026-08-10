@@ -538,6 +538,9 @@ The `ProductRequest` shape. Most-used fields:
 
 ```ts
 input.request.tour?.stops; // ProductRequestStop[] — each has address (with zipCode!) + geocoded
+// Country checks: read `stop.geocoded?.address?.countryCode` (ISO 3166-1 alpha-3, set by the
+// geocoder) rather than `stop.address.country` — the latter carries whatever the booking
+// form submitted, which may be a display name instead of a code.
 input.request.tour?.loads; // ProductRequestLoad[] — pickupStop / dropoffStop, totalWeight, etc.
 input.request.tour?.extras; // ExtraType[] — opt-in extras the customer chose
 input.request.shipmentProperties; // PropertyRecord — custom fields per shipment
